@@ -7,6 +7,7 @@ from routers.auth import router as auth_router
 from routers.resources import router as resources_router
 from routers.bookings import router as bookings_router
 from routers.comms import messages_router, network_router, orgs_router, admin_router
+from routers.meetings import router as meetings_router
 
 # Create tables on startup (use Alembic for migrations in production)
 Base.metadata.create_all(bind=engine)
@@ -27,6 +28,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Serve uploaded audio files (meeting recordings)
+import os
+from fastapi.staticfiles import StaticFiles
+UPLOAD_DIR = os.path.join(os.path.dirname(__file__), "uploads")
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
+
 app.include_router(auth_router)
 app.include_router(resources_router)
 app.include_router(bookings_router)
@@ -34,6 +42,7 @@ app.include_router(messages_router)
 app.include_router(network_router)
 app.include_router(orgs_router)
 app.include_router(admin_router)
+app.include_router(meetings_router)
 
 @app.get("/")
 def root():

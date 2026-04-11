@@ -144,3 +144,108 @@ class Connection(Base):
     requester_id = Column(UUID, ForeignKey("users.id"), nullable=False)
     target_id = Column(UUID, ForeignKey("users.id"), nullable=False)
     requester = relationship("User", back_populates="connections", foreign_keys=[requester_id])
+
+
+# ── Meeting Transcription Models ─────────────────────────────────────────────
+
+class MeetingType(str, enum.Enum):
+    phone_call = "phone_call"
+    video_meeting = "video_meeting"
+    in_person = "in_person"
+    webinar = "webinar"
+
+class MeetingSource(str, enum.Enum):
+    phone = "phone"
+    laptop = "laptop"
+    upload = "upload"
+    live = "live"
+
+class MeetingStatus(str, enum.Enum):
+    scheduled = "scheduled"
+    recording = "recording"
+    transcribing = "transcribing"
+    summarizing = "summarizing"
+    completed = "completed"
+    failed = "failed"
+
+class Meeting(Base):
+    __tablename__ = "meetings"
+
+    id = Column(UUID, primary_key=True, default=gen_uuid)
+    title = Column(String(500), nullable=False)
+    description = Column(Text, nullable=True)
+    meeting_type = Column(SAEnum(MeetingType), default=MeetingType.video_meeting)
+    source = Column(SAEnum(MeetingSource), default=MeetingSource.upload)
+    status = Column(SAEnum(MeetingStatus), default=MeetingStatus.scheduled)
+
+    # Audio & transcription
+    audio_file_path = Column(String(1000), nullable=True)
+    audio_file_name = Column(String(500), nullable=True)
+    transcription_text = Column(Text, nullable=True)
+    transcription_segments = Column(JSONB, default=list)  # [{start, end, text, speaker}]
+
+    # AI-generated summary
+    summary_text = Column(Text, nullable=True)
+    action_items = Column(JSONB, default=list)  # [{task, assignee, due_date, completed}]
+    key_topics = Column(ARRAY(String), default=list)
+    decisions = Column(JSONB, default=list)  # [{decision, context}]
+    sentiment = Column(String(50), nullable=True)  # positive, neutral, mixed, negative
+
+    # Metadata
+    duration_seconds = Column(Integer, nullable=True)
+    meeting_date = Column(DateTime(timezone=True), nullable=True)
+    language = Column(String(10), default="en")
+    word_count = Column(Integer, nullable=True)
+    speaker_count = Column(Integer, nullable=True)
+
+    # Ownership
+    created_by_id = Column(UUID, ForeignKey("users.id"), nullable=False)
+    organization_id = Column(UUID, ForeignKey("organizations.id"), nullable=True)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+
+    # Relationships
+    created_by = relationship("User", backref="meetings", foreign_keys=[created_by_id])
+    organization = relationship("Organization", backref="meetings")
+    participants = relationship("MeetingParticipant", back_populates="meeting", cascade="all, delete-orphan")
+    shared_summaries = relationship("SharedSummary", back_populates="meeting", cascade="all, delete-orphan")
+
+
+class ParticipantRole(str, enum.Enum):
+    host = "host"
+    participant = "participant"
+    viewer = "viewer"
+
+class MeetingParticipant(Base):
+    __tablename__ = "meeting_participants"
+
+    id = Column(UUID, primary_key=True, default=gen_uuid)
+    meeting_id = Column(UUID, ForeignKey("meetings.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(UUID, ForeignKey("users.id"), nullable=True)  # null for external guests
+    name = Column(String(255), nullable=True)  # for external participants
+    email = Column(String(255), nullable=True)
+    role = Column(SAEnum(ParticipantRole), default=ParticipantRole.participant)
+    speaker_label = Column(String(50), nullable=True)  # "Speaker 1", "Speaker 2" from transcription
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    meeting = relationship("Meeting", back_populates="participants")
+    user = relationship("User", backref="meeting_participations")
+
+
+class SharedSummary(Base):
+    __tablename__ = "shared_summaries"
+
+    id = Column(UUID, primary_key=True, default=gen_uuid)
+    meeting_id = Column(UUID, ForeignKey("meetings.id", ondelete="CASCADE"), nullable=False)
+    shared_by_id = Column(UUID, ForeignKey("users.id"), nullable=False)
+    shared_with_id = Column(UUID, ForeignKey("users.id"), nullable=False)
+    message = Column(Text, nullable=True)  # optional note from sharer
+    include_transcription = Column(Boolean, default=False)
+    include_action_items = Column(Boolean, default=True)
+    is_read = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    meeting = relationship("Meeting", back_populates="shared_summaries")
+    shared_by = relationship("User", foreign_keys=[shared_by_id], backref="shared_summaries_sent")
+    shared_with = relationship("User", foreign_keys=[shared_with_id], backref="shared_summaries_received")

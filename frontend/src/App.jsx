@@ -10,9 +10,14 @@ import Bookings from './pages/Bookings'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Profile from './pages/Profile'
+import Meetings from './pages/Meetings'
+import MeetingDetail from './pages/MeetingDetail'
+import SharedWithMe from './pages/SharedWithMe'
+import LiveTranscription from './pages/LiveTranscription'
 
 const NAV = [
   { id: 'dashboard', icon: '⬡', label: 'Overview', path: '/' },
+  { id: 'meetings', icon: '◉', label: 'Meetings', path: '/meetings' },
   { id: 'resources', icon: '◈', label: 'Resources', path: '/resources' },
   { id: 'network', icon: '◎', label: 'Network', path: '/network' },
   { id: 'messages', icon: '◷', label: 'Messages', path: '/messages' },
@@ -78,9 +83,15 @@ function AppShell() {
     '/messages': 'Messages',
     '/bookings': 'My Bookings',
     '/profile': 'Profile',
+    '/meetings': 'Meeting Workspace',
+    '/meetings/shared': 'Shared With Me',
+    '/meetings/live': 'Live Capture',
   }
 
-  const title = pageTitles[location.pathname] || 'Translation Engine'
+  let title = pageTitles[location.pathname] || 'Translation Engine'
+  if (location.pathname.startsWith('/meetings/') && !pageTitles[location.pathname]) {
+    title = 'Meeting Details'
+  }
 
   const handleLogout = () => {
     logout()
@@ -102,8 +113,11 @@ function AppShell() {
             />
           </div>
           <CitySelector />
-          <button className="btn btn-primary btn-sm" onClick={() => navigate('/resources')}>
-            + Request Resource
+          <button className="btn btn-secondary btn-sm" onClick={() => navigate('/meetings/live')}>
+            🔴 Live
+          </button>
+          <button className="btn btn-primary btn-sm" onClick={() => navigate('/meetings')}>
+            + New Meeting
           </button>
         </div>
         <div className="page-content fade-up">
@@ -115,6 +129,10 @@ function AppShell() {
             <Route path="/messages/:partnerId" element={<Messages />} />
             <Route path="/bookings" element={<Bookings />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/meetings" element={<Meetings />} />
+            <Route path="/meetings/live" element={<LiveTranscription />} />
+            <Route path="/meetings/shared" element={<SharedWithMe />} />
+            <Route path="/meetings/:id" element={<MeetingDetail />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
         </div>

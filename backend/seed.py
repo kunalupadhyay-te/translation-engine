@@ -6,8 +6,13 @@ import sys
 import os
 sys.path.insert(0, os.path.dirname(__file__))
 
+from datetime import datetime, timedelta
 from database import SessionLocal, engine
-from models import Base, User, Organization, Resource, UserRole, ResourceType, OrgStatus
+from models import (
+    Base, User, Organization, Resource, UserRole, ResourceType, OrgStatus,
+    Meeting, MeetingParticipant, SharedSummary,
+    MeetingType, MeetingSource, MeetingStatus, ParticipantRole,
+)
 from auth import hash_password, generate_avatar
 
 def seed():
@@ -181,6 +186,142 @@ def seed():
                 db.add(u)
         db.commit()
         print("✓ Sample entrepreneur users created")
+
+        # ── Sample Meetings with Transcriptions & Summaries ─────────────────
+        founder = db.query(User).filter(User.email == "ravi.kumar@photocatalyst.io").first()
+        priya = db.query(User).filter(User.email == "priya.nair@quantumedge.in").first()
+        ciie_admin = db.query(User).filter(User.email == "admin@ciie.co").first()
+
+        if founder and not db.query(Meeting).filter(Meeting.created_by_id == str(founder.id)).first():
+            sample_meetings = [
+                dict(
+                    title="Series A Pitch Prep with CIIE.CO",
+                    description="Working through pitch deck narrative and funding ask with Vikram from CIIE.",
+                    meeting_type=MeetingType.video_meeting,
+                    source=MeetingSource.laptop,
+                    duration_seconds=1825,
+                    word_count=2340,
+                    speaker_count=2,
+                    language="en",
+                    transcription_text="Ravi: Thanks for making time today, Vikram. I wanted to walk you through the revised deck and get your thoughts on our Series A narrative.\n\nVikram: Of course. I had a chance to review the draft. The technology moat section is compelling, but I think we need to tighten the commercial traction story.\n\nRavi: Right. We've had three paid pilots in the last quarter — Adani, Reliance, and Tata Chemicals. Total contract value is around 85 lakhs.\n\nVikram: That's great validation. Make that the opening hook. Investors want to see enterprise-grade validation before anything else. Also, your photocatalyst efficiency numbers — the 40% improvement over state-of-the-art — that should be in the first three slides.\n\nRavi: Got it. On the ask, we're raising 30 crores. Deploying 18 months of runway: 40% R&D scale-up, 30% commercial team build, 20% IP and regulatory, 10% working capital.\n\nVikram: The split is reasonable. But at your stage, investors will push you on unit economics. Do you have a clear picture of cost per gram of catalyst at scale?\n\nRavi: At 100kg/month production, we project around 280 rupees per gram. At 1 ton/month, we drop to 95 rupees. That beats the imported alternative by 60%.\n\nVikram: Perfect. Add that curve to the deck. Next steps — let's schedule a follow-up with two of our LP investors next week. I'll make intros to Prime Ventures and Omnivore by Friday.\n\nRavi: Amazing. One more thing — the IIT Madras licensing deal. Any advice on how to present that?\n\nVikram: Be upfront about royalty obligations but emphasize the exclusive global field of use. That's a major asset.\n\nRavi: Understood. I'll revise and send v4 of the deck by Tuesday.",
+                    summary_text="Ravi and Vikram from CIIE.CO reviewed the Series A pitch deck for PhotoCatalyst.io's ₹30 Cr raise. Key feedback focused on leading with commercial traction (3 paid pilots totaling ₹85L with Adani, Reliance, Tata Chemicals) and the technology's 40% efficiency advantage. Unit economics discussion confirmed attractive scaling curve: ₹280/gram at 100kg/month dropping to ₹95/gram at 1 ton/month, beating imports by 60%.\n\nFunding allocation (40% R&D, 30% commercial, 20% IP/regulatory, 10% working capital) deemed reasonable for the stage. Vikram committed to making LP investor introductions at Prime Ventures and Omnivore by end of week. The IIT Madras licensing deal should be positioned as an exclusive global field of use asset.\n\nRavi will deliver pitch deck v4 by Tuesday with revisions incorporating Vikram's feedback.",
+                    key_topics=["Series A fundraising", "Pitch deck", "Unit economics", "Commercial traction", "IIT licensing", "LP introductions"],
+                    action_items=[
+                        {"task": "Deliver pitch deck v4 with traction hook on slide 1", "assignee": "Ravi Kumar", "due_date": "Tuesday", "completed": False},
+                        {"task": "Add unit economics curve (₹280 → ₹95/gram scaling)", "assignee": "Ravi Kumar", "due_date": "Tuesday", "completed": False},
+                        {"task": "Make LP intros to Prime Ventures and Omnivore", "assignee": "Vikram Nair", "due_date": "Friday", "completed": True},
+                        {"task": "Schedule follow-up with 2 LP investors", "assignee": "Vikram Nair", "due_date": "Next week", "completed": False},
+                    ],
+                    decisions=[
+                        {"decision": "Lead pitch deck with commercial traction narrative", "context": "3 paid pilots + ₹85L contract value is stronger hook than technology story"},
+                        {"decision": "Present IIT Madras licensing as exclusive global field of use asset", "context": "Turns royalty obligation into strategic advantage"},
+                    ],
+                    sentiment="positive",
+                ),
+                dict(
+                    title="Client Call: Adani Pilot Program Kickoff",
+                    description="Kickoff call with Adani Enterprises innovation team for the photocatalyst pilot at Mundra.",
+                    meeting_type=MeetingType.phone_call,
+                    source=MeetingSource.phone,
+                    duration_seconds=2712,
+                    word_count=3120,
+                    speaker_count=3,
+                    language="en",
+                    transcription_text="Rahul (Adani): Welcome everyone to the Adani pilot program kickoff. I have Ravi from PhotoCatalyst, myself, and Priya from our Mundra operations team on the line. Let's talk about the 3-month pilot scope.\n\nRavi: Thanks Rahul. To set context, we'll be deploying our visible-light photocatalyst at the Mundra effluent treatment plant to target organic micropollutants. Target: 85% removal efficiency at 2000 liters per hour throughput.\n\nPriya (Adani Mundra): Great. The CETP handles about 18 million liters a day. We can allocate 2000 LPH of side-stream for the pilot. Installation window is the last week of this month.\n\nRavi: Perfect. We'll need about 3 days for system integration, 2 days for calibration, then we run continuous operation with weekly samples sent to NABL labs for independent verification.\n\nRahul: Ravi, on the commercial side — our pilot terms are clear but let's revisit. 15 lakh fixed fee, plus a success bonus of 10 lakh if we hit the 85% target consistently over the final month.\n\nRavi: Agreed. I'll send the revised contract with those terms by tomorrow.\n\nPriya: One concern — what's the catalyst replacement cycle? Our current system needs monthly media changes, which is expensive.\n\nRavi: Our catalyst is regenerable. We estimate 18-month lifetime with quarterly in-situ regeneration. That's a significant opex improvement.\n\nRahul: That number will interest our sustainability team. Can you share supporting data from your lab tests?\n\nRavi: Absolutely. I'll email the accelerated aging study report today.\n\nPriya: Also, let's discuss safety protocols. Our EHS team will need an MSDS for the catalyst and an HIRA analysis before go-live.\n\nRavi: Noted. I'll have my team send the MSDS and do a joint HIRA session with your EHS team before installation.\n\nRahul: Let's establish a weekly standing call, every Monday at 11 AM. Any questions before we wrap?\n\nRavi: No, looks good. Excited to get started.",
+                    summary_text="Kickoff call for the 3-month PhotoCatalyst pilot at Adani's Mundra Combined Effluent Treatment Plant (CETP). Scope: deploy visible-light photocatalyst targeting 85% removal of organic micropollutants at 2000 LPH side-stream throughput, with weekly independent verification by NABL labs.\n\nCommercial terms confirmed: ₹15L fixed fee + ₹10L success bonus on meeting 85% target consistently in month 3. Installation window is end of month with 3-day integration and 2-day calibration timeline.\n\nKey technical discussion points: 18-month catalyst lifetime with quarterly in-situ regeneration represents significant opex improvement over existing monthly media changes. Adani sustainability team will be interested in accelerated aging data.\n\nRequired deliverables before go-live: revised contract, accelerated aging study report, catalyst MSDS, joint HIRA session with Adani EHS team. Weekly standing call established for Mondays at 11 AM.",
+                    key_topics=["Adani pilot program", "CETP deployment", "Photocatalyst performance", "Commercial terms", "Safety compliance", "NABL verification"],
+                    action_items=[
+                        {"task": "Send revised contract with ₹15L fixed + ₹10L success bonus", "assignee": "Ravi Kumar", "due_date": "Tomorrow", "completed": True},
+                        {"task": "Email accelerated aging study report to Rahul", "assignee": "Ravi Kumar", "due_date": "Today", "completed": True},
+                        {"task": "Share catalyst MSDS with Adani EHS team", "assignee": "PhotoCatalyst team", "due_date": "This week", "completed": False},
+                        {"task": "Schedule joint HIRA session with Adani EHS", "assignee": "Both teams", "due_date": "Before installation", "completed": False},
+                        {"task": "Attend weekly Monday 11 AM standup", "assignee": "All", "due_date": "Ongoing", "completed": False},
+                    ],
+                    decisions=[
+                        {"decision": "Pilot will target 85% organic micropollutant removal at 2000 LPH", "context": "Side-stream from 18 MLD CETP infrastructure"},
+                        {"decision": "Commercial structure: ₹15L fixed + ₹10L performance bonus", "context": "Balances upfront cost coverage with outcome alignment"},
+                        {"decision": "Weekly Monday 11 AM standup call", "context": "Consistent cadence for pilot monitoring"},
+                    ],
+                    sentiment="positive",
+                ),
+                dict(
+                    title="Lab Standup: Photocatalyst Synthesis Optimization",
+                    description="Weekly lab team sync on TiO2 doping experiments and characterization results.",
+                    meeting_type=MeetingType.in_person,
+                    source=MeetingSource.laptop,
+                    duration_seconds=1420,
+                    word_count=1890,
+                    speaker_count=4,
+                    language="en",
+                    transcription_text="Ravi: Let's start with the doping experiments. Aisha, where are we on the copper-modified TiO2 batch?\n\nAisha: We completed three batches last week at varying Cu concentrations — 0.5%, 1.5%, and 3%. The 1.5% batch shows the highest activity in methylene blue degradation tests: 92% in 45 minutes under visible light.\n\nRavi: That beats our baseline by 18 percentage points. What does the XRD look like?\n\nAisha: Anatase phase dominant, with some rutile forming at the 3% loading. Crystallite size averages 18 nanometers at optimal doping.\n\nRavi: Good. Rohan, what about scale-up feasibility?\n\nRohan: I've modeled the sol-gel scale to 5 kg batch. The main risk is uniform copper dispersion at that scale. We may need to switch to the hydrothermal route, which is more forgiving but costs about 30% more in equipment capex.\n\nRavi: Let's prioritize performance for now. If hydrothermal gives us tighter distribution, the commercial case will still close. Can you spec out the reactor by next week?\n\nRohan: Yes. I'll have the equipment list and vendor quotes ready.\n\nMeera: On characterization side — I finished the BET surface area measurements. Our 1.5% Cu-TiO2 has 68 square meters per gram, which is competitive. Pore volume is 0.24 cc/gram.\n\nRavi: That's solid. What about the accelerated stability tests?\n\nMeera: 500 hours under continuous UV-vis irradiation. We see about 4% activity loss. Extrapolating, that suggests our 18-month lifetime claim is defensible.\n\nRavi: Excellent. Make sure we capture that in the next investor update.",
+                    summary_text="Weekly lab team standup reviewing progress on copper-modified TiO2 photocatalyst synthesis and characterization. The 1.5% Cu loading batch demonstrated best-in-class performance: 92% methylene blue degradation in 45 minutes under visible light, beating baseline by 18 percentage points.\n\nCharacterization data supports commercial claims: anatase-dominant phase, 18 nm crystallite size, 68 m²/g BET surface area, 0.24 cc/g pore volume. Most importantly, 500-hour accelerated stability tests show only 4% activity loss, defending the 18-month catalyst lifetime claim used in commercial discussions.\n\nScale-up concerns raised around uniform copper dispersion at 5 kg batch via sol-gel route. Team agreed to evaluate hydrothermal synthesis alternative despite ~30% higher equipment capex, since tighter distribution improves commercial viability.",
+                    key_topics=["Copper doping", "TiO2 synthesis", "Characterization", "Scale-up", "Stability testing", "Hydrothermal route"],
+                    action_items=[
+                        {"task": "Spec out hydrothermal reactor with vendor quotes", "assignee": "Rohan", "due_date": "Next week", "completed": False},
+                        {"task": "Include 500hr stability data in next investor update", "assignee": "Ravi", "due_date": "This month", "completed": False},
+                        {"task": "Run additional 1.5% Cu batches for reproducibility", "assignee": "Aisha", "due_date": "This week", "completed": False},
+                    ],
+                    decisions=[
+                        {"decision": "Prioritize 1.5% Cu-TiO2 formulation for pilot scale-up", "context": "Best performance: 92% activity in 45 min"},
+                        {"decision": "Evaluate hydrothermal synthesis despite 30% capex premium", "context": "Tighter copper dispersion justifies higher upfront cost"},
+                    ],
+                    sentiment="positive",
+                ),
+            ]
+
+            for md in sample_meetings:
+                meeting = Meeting(
+                    **md,
+                    status=MeetingStatus.completed,
+                    meeting_date=datetime.utcnow() - timedelta(days=len(sample_meetings)),
+                    created_by_id=str(founder.id),
+                    organization_id=None,
+                )
+                db.add(meeting)
+                db.flush()
+
+                # Add founder as host
+                db.add(MeetingParticipant(
+                    meeting_id=str(meeting.id),
+                    user_id=str(founder.id),
+                    name=founder.full_name,
+                    email=founder.email,
+                    role=ParticipantRole.host,
+                ))
+                # Add CIIE admin as participant on the pitch meeting
+                if "Series A" in md["title"] and ciie_admin:
+                    db.add(MeetingParticipant(
+                        meeting_id=str(meeting.id),
+                        user_id=str(ciie_admin.id),
+                        name=ciie_admin.full_name,
+                        email=ciie_admin.email,
+                        role=ParticipantRole.participant,
+                    ))
+
+            db.commit()
+            print(f"✓ Sample meetings created: {len(sample_meetings)} with full transcriptions and summaries")
+
+            # Share one meeting with Priya
+            if priya:
+                pitch_meeting = db.query(Meeting).filter(
+                    Meeting.created_by_id == str(founder.id),
+                    Meeting.title.like("%Series A%"),
+                ).first()
+                if pitch_meeting and not db.query(SharedSummary).filter(
+                    SharedSummary.meeting_id == str(pitch_meeting.id),
+                    SharedSummary.shared_with_id == str(priya.id),
+                ).first():
+                    db.add(SharedSummary(
+                        meeting_id=str(pitch_meeting.id),
+                        shared_by_id=str(founder.id),
+                        shared_with_id=str(priya.id),
+                        message="Priya — notes from my pitch prep with CIIE. Their feedback on commercial traction framing is golden. Worth applying to your QuantumEdge deck!",
+                        include_transcription=False,
+                        include_action_items=True,
+                    ))
+                    db.commit()
+                    print("✓ Sample shared summary created")
+
         print("\n🎉 Seed complete!")
         print("\nTest credentials:")
         print("  Platform admin: admin@translationengine.in / Admin@1234")

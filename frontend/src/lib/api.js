@@ -83,4 +83,43 @@ export const adminAPI = {
   stats: () => api.get('/admin/stats'),
 }
 
+// ── Meetings & Call Transcription ─────────────────────────────────────────────
+export const meetingsAPI = {
+  list: (params) => api.get('/meetings', { params }),
+  get: (id) => api.get(`/meetings/${id}`),
+  create: (data) => api.post('/meetings', data),
+  update: (id, data) => api.patch(`/meetings/${id}`, data),
+  delete: (id) => api.delete(`/meetings/${id}`),
+  stats: () => api.get('/meetings/stats'),
+
+  uploadAudio: (id, file, onProgress) => {
+    const form = new FormData()
+    form.append('audio', file)
+    return api.post(`/meetings/${id}/transcribe`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: (e) => {
+        if (onProgress && e.total) onProgress(Math.round((e.loaded * 100) / e.total))
+      },
+    })
+  },
+  submitTranscriptionText: (id, text) => {
+    const form = new URLSearchParams()
+    form.append('text', text)
+    return api.post(`/meetings/${id}/transcribe-text`, form, {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    })
+  },
+  summarize: (id) => api.post(`/meetings/${id}/summarize`),
+
+  share: (id, data) => api.post(`/meetings/${id}/share`, data),
+  sharedWithMe: () => api.get('/meetings/shared/with-me'),
+  markShareRead: (shareId) => api.patch(`/meetings/shared/${shareId}/read`),
+
+  addParticipant: (id, data) => api.post(`/meetings/${id}/participants`, data),
+  removeParticipant: (id, participantId) => api.delete(`/meetings/${id}/participants/${participantId}`),
+
+  teamMembers: (search) => api.get('/meetings/team/members', { params: { search } }),
+  toggleActionItem: (id, index) => api.patch(`/meetings/${id}/action-items/${index}/toggle`),
+}
+
 export default api

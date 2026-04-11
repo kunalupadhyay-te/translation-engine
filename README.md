@@ -12,7 +12,7 @@ Connect deeptech entrepreneurs with labs, corporate pilots, unsolved problems, a
 ```bash
 # Backend (Python + FastAPI)
 cd backend
-cp .env.example .env    # Add DATABASE_URL + SECRET_KEY
+cp .env.example .env    # Add DATABASE_URL, SECRET_KEY, and optional OPENAI_API_KEY
 pip install -r requirements.txt
 python seed.py          # Seed database with city-specific data
 uvicorn main:app --reload
@@ -47,13 +47,22 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for full instructions.
 ## Features
 
 - 🔬 **Resource Library** — Labs, infrastructure, and equipment bookable by city
-- 🤝 **Corporate Pilots** — Verified companies offering paid pilot programs  
+- 🤝 **Corporate Pilots** — Verified companies offering paid pilot programs
 - 💡 **Problem Statements** — Open challenges with grant funding
 - 🧠 **Expert Network** — Researchers, industry veterans, advisors
 - 📅 **Booking System** — Request, track, and manage all bookings
 - 💬 **Messaging** — Direct messaging between all stakeholders
 - 👥 **Network** — Connect with founders, orgs, and experts in your city
 - 📍 **City Switching** — Instant switch between Ahmedabad, Bangalore, Delhi, Pune
+- 🎙 **Meeting Workspace** — Granola-style call transcription & AI summaries
+  - Record directly in the browser (phone or laptop mic)
+  - Upload audio files (MP3, WAV, M4A, WEBM up to 200MB)
+  - Live on-device transcription via Web Speech API
+  - Whisper-powered accurate transcription with timestamps
+  - GPT-4 powered summaries with action items, decisions, key topics, sentiment
+  - One-click sharing of summaries with Translation Endeavors teammates
+  - Team inbox for "Shared With Me" meeting notes
+  - Interactive action item checklists
 
 ---
 

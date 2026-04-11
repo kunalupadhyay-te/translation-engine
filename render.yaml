@@ -22,6 +22,9 @@ services:
         value: https://translation-engine.onrender.com
       - key: PYTHON_VERSION
         value: 3.11.0
+      # Set this in Render dashboard for Whisper transcription + GPT summaries
+      - key: OPENAI_API_KEY
+        sync: false
 
   # ── Frontend (React/Vite) ────────────────────────────────────────────────────
   - type: web

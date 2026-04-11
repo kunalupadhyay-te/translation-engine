@@ -278,3 +278,87 @@ input, textarea, select { font-family: var(--font-mono); }
 .auth-footer { text-align: center; margin-top: 20px; font-size: 12px; color: var(--muted); }
 .auth-link { color: var(--accent); cursor: pointer; }
 .auth-link:hover { text-decoration: underline; }
+
+/* ── Meetings ────────────────────────────────────────────────────────────── */
+.meeting-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+.meeting-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+.meeting-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent2), transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.meeting-card:hover {
+  border-color: rgba(110,231,183,0.35);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 28px rgba(0,0,0,0.35);
+}
+.meeting-card:hover::before { opacity: 1; }
+
+.meeting-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.meeting-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+}
+
+.action-item:hover {
+  border-color: rgba(110,231,183,0.3) !important;
+  background: rgba(110,231,183,0.03) !important;
+}
+
+/* Audio recording waveform animation */
+@keyframes wave-pulse {
+  0%, 100% { transform: scaleY(0.4); }
+  50% { transform: scaleY(1); }
+}
+
+.waveform-bar {
+  display: inline-block;
+  width: 3px;
+  background: var(--accent);
+  margin: 0 1px;
+  animation: wave-pulse 1s ease-in-out infinite;
+}
+.waveform-bar:nth-child(2) { animation-delay: 0.1s; }
+.waveform-bar:nth-child(3) { animation-delay: 0.2s; }
+.waveform-bar:nth-child(4) { animation-delay: 0.3s; }
+.waveform-bar:nth-child(5) { animation-delay: 0.4s; }
+
+/* Nav badge for unread shared */
+.nav-item .nav-dot {
+  margin-left: auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--accent);
+}
